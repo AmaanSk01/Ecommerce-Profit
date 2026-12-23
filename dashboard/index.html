@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecommerce Profit — Nebula Dashboard (Demo)</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#0b1220;color:#e5e7eb}
+header,main{max-width:1100px;margin:auto;padding:24px}
+.badge{background:#f59e0b;color:#111827;padding:4px 10px;border-radius:999px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.card{background:#162033;border-radius:14px;padding:18px;margin:16px 0}
+.kpi{font-size:1.8rem;font-weight:700}.bar{height:18px;background:#263449;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#34d399}.neg i{background:#f87171}
+label{display:block;margin:12px 0}select,input{width:100%;padding:9px;border-radius:8px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #263449;text-align:left}
+</style>
+</head>
+<body>
+<header><span class="badge">DEMO DATA</span>
+<h1>Ecommerce Profit — Nebula</h1>
+<p>Portfolio dashboard by Amaan Shaikh. Shopify, Amazon and eBay are modelled channels using illustrative demo data; no real store, marketplace or employer results are claimed.</p></header>
+<main>
+<section class="card"><h2>Profit simulator</h2>
+<label>Channel <select id="channel"><option>All</option><option>Shopify</option><option>Amazon</option><option>eBay</option></select></label>
+<label>Price change: <span id="priceLabel">0%</span><input id="price" type="range" min="-15" max="20" value="0"></label>
+<label>Advertising change: <span id="adsLabel">0%</span><input id="ads" type="range" min="-50" max="100" value="0"></label>
+<label>Return-rate change (percentage points): <span id="returnsLabel">0</span><input id="returns" type="range" min="-5" max="10" value="0"></label>
+</section>
+<section class="grid" id="kpis"></section>
+<section class="card"><h2>Profit waterfall (simulated)</h2><div id="waterfall"></div></section>
+<section class="card"><h2>Channel comparison</h2><div id="table"></div></section>
+</main>
+<script>
+const channels=[
+ {name:'Shopify',orders:4200,aov:58,cogsRate:.38,feeRate:.029,fulfilment:6.2,returnRate:.07,adSpend:31000},
+ {name:'Amazon',orders:6100,aov:46,cogsRate:.40,feeRate:.15,fulfilment:5.4,returnRate:.09,adSpend:38000},
+ {name:'eBay',orders:2600,aov:41,cogsRate:.36,feeRate:.128,fulfilment:4.8,returnRate:.06,adSpend:9000}
+];
+const money=n=>'£'+Math.round(n).toLocaleString('en-GB');
+function calculate(c,pricePct,adsPct,returnPp){
+ const gross=c.orders*c.aov*(1+pricePct/100);
+ const returns=gross*Math.max(0,c.returnRate+returnPp/100);
+ const net=gross-returns;
+ const cogs=net*c.cogsRate,fees=net*c.feeRate;
+ const fulfilment=c.orders*c.fulfilment;
+ const ads=c.adSpend*(1+adsPct/100);
+ const profit=net-cogs-fees-fulfilment-ads;
+ return {...c,gross,returns,net,cogs,fees,fulfilment,ads,profit,margin:profit/net};
+}
+function render(){
+ const selected=document.querySelector('#channel').value;
+ const price=+document.querySelector('#price').value;
+ const ads=+document.querySelector('#ads').value;
+ const ret=+document.querySelector('#returns').value;
+ document.querySelector('#priceLabel').textContent=price+'%';
+ document.querySelector('#adsLabel').textContent=ads+'%';
+ document.querySelector('#returnsLabel').textContent=ret;
+ const all=channels.map(c=>calculate(c,price,ads,ret));
+ const rows=selected==='All'?all:all.filter(c=>c.name===selected);
+ const sum=k=>rows.reduce((s,c)=>s+c[k],0);
+ const cards=[['Net revenue',money(sum('net'))],['Contribution profit',money(sum('profit'))],['Contribution margin',(100*sum('profit')/sum('net')).toFixed(1)+'%'],['Orders',sum('orders').toLocaleString('en-GB')],['Advertising',money(sum('ads'))],['Returns value',money(sum('returns'))]];
+ document.querySelector('#kpis').innerHTML=cards.map(x=>`<article class="card"><div>${x[0]}</div><div class="kpi">${x[1]}</div></article>`).join('');
+ const steps=[['Gross sales',sum('gross')],['Returns',-sum('returns')],['COGS',-sum('cogs')],['Channel/payment fees',-sum('fees')],['Fulfilment',-sum('fulfilment')],['Advertising',-sum('ads')],['Contribution profit',sum('profit')]];
+ const max=Math.max(...steps.map(s=>Math.abs(s[1])));
+ document.querySelector('#waterfall').innerHTML=steps.map(([n,v])=>`<p>${n}: ${money(v)}</p><div class="bar ${v<0?'neg':''}"><i style="width:${Math.max(2,100*Math.abs(v)/max)}%"></i></div>`).join('');
+ document.querySelector('#table').innerHTML='<table><tr><th>Channel</th><th>Net revenue</th><th>Profit</th><th>Margin</th></tr>'+all.map(c=>`<tr><td>${c.name}</td><td>${money(c.net)}</td><td>${money(c.profit)}</td><td>${(100*c.margin).toFixed(1)}%</td></tr>`).join('')+'</table>';
+}
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',render));render();
+</script>
+</body>
+</html>
