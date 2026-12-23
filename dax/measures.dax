@@ -1,0 +1,38 @@
+// Ecommerce profit DAX measures (Nebula)
+// Author: Amaan Shaikh | Portfolio/demo project
+// Data: demo orders only; Shopify, Amazon and eBay are modelled channels.
+// Table assumed: Orders
+
+Orders Count = DISTINCTCOUNT ( Orders[order_id] )
+Gross Sales = SUM ( Orders[gross_sales] )
+Discounts and Refunds = SUM ( Orders[discounts] ) + SUM ( Orders[refunds] )
+Net Revenue = [Gross Sales] - [Discounts and Refunds]
+COGS = SUM ( Orders[cogs] )
+Channel and Payment Fees =
+    SUM ( Orders[channel_fees] ) + SUM ( Orders[payment_fees] )
+Fulfilment Cost = SUM ( Orders[fulfilment_cost] )
+Advertising Cost = SUM ( Orders[advertising_cost] )
+
+Contribution Profit =
+    [Net Revenue] - [COGS] - [Channel and Payment Fees]
+        - [Fulfilment Cost] - [Advertising Cost]
+
+Contribution Margin = DIVIDE ( [Contribution Profit], [Net Revenue] )
+Refund Rate = DIVIDE ( SUM ( Orders[refunds] ), [Gross Sales] )
+Average Order Value = DIVIDE ( [Gross Sales], [Orders Count] )
+Profit per Order = DIVIDE ( [Contribution Profit], [Orders Count] )
+Advertising to Net Revenue = DIVIDE ( [Advertising Cost], [Net Revenue] )
+
+// Demo simulator: what-if tables supply the percentages.
+// Scenario outputs depend on assumptions entered; not a forecast.
+Simulated Net Revenue =
+VAR PriceChange = SELECTEDVALUE ( 'Price Change'[Change %], 0 )
+RETURN [Net Revenue] * ( 1 + PriceChange )
+
+Simulated Advertising =
+VAR AdChange = SELECTEDVALUE ( 'Advertising Change'[Change %], 0 )
+RETURN [Advertising Cost] * ( 1 + AdChange )
+
+Simulated Contribution Profit =
+    [Simulated Net Revenue] - [COGS] - [Channel and Payment Fees]
+        - [Fulfilment Cost] - [Simulated Advertising]
